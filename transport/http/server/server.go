@@ -6,19 +6,20 @@ import (
 	"runtime/debug"
 	"time"
 
+	logger "github.com/gofiber/contrib/v3/zerolog"
+
 	"github.com/gofiber/contrib/v3/prometheus"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/noonbyte/platform/api"
 	"github.com/noonbyte/platform/configs"
-	"github.com/noonbyte/platform/middlewares"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 )
 
 func NewApp(c configs.AppConfiguration) *fiber.App {
 	app := fiber.New(fiber.Config{
-		BodyLimit:    20 * 1024 * 1024,
+		BodyLimit:    150 * 1024 * 1024,
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,
@@ -55,7 +56,9 @@ func NewApp(c configs.AppConfiguration) *fiber.App {
 		},
 	}))
 
-	app.Use(middlewares.Logging())
+	app.Use(logger.New(logger.Config{
+		Logger: zerolog.DefaultContextLogger,
+	}))
 
 	app.Use(prometheus.New(prometheus.Config{
 		ServiceName:       c.Name,
@@ -74,28 +77,50 @@ func NewApp(c configs.AppConfiguration) *fiber.App {
 
 	return app
 }
-
-func Listen(ctx context.Context, app *fiber.App, c *configs.AppConfiguration, log *zerolog.Logger) error {
-
+func Listen(
+	ctx context.Context,
+	app *fiber.App,
+	c *configs.AppConfiguration,
+	log *zerolog.Logger,
+) error {
 	addr := fmt.Sprintf("%s:%d", c.Host, c.Port)
-	log.Printf("Server starting on http://%s", addr)
+
+	log.Info().
+		Str("address", addr).
+		Msg("Server starting")
 
 	go func() {
 		<-ctx.Done()
-		log.Print("Shutting down server gracefully...")
 
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		log.Info().Msg("Shutting down server gracefully")
+
+		shutdownCtx, cancel := context.WithTimeout(
+			context.Background(),
+			10*time.Second,
+		)
 		defer cancel()
 
 		if err := app.ShutdownWithContext(shutdownCtx); err != nil {
-			log.Err(fmt.Errorf("Error during shutdown: %v", err))
-		} else {
-			log.Print("Server stopped gracefully")
+			log.Error().
+				Err(err).
+				Msg("Error during shutdown")
+			return
 		}
+
+		log.Info().Msg("Server stopped gracefully")
 	}()
 
-	if err := app.Listen(addr, fiber.ListenConfig{DisableStartupMessage: true}); err != nil {
-		log.Err(fmt.Errorf("Failed to start server: %v", err))
+	if err := app.Listen(
+		addr,
+		fiber.ListenConfig{
+			DisableStartupMessage: true,
+		},
+	); err != nil {
+		log.Error().
+			Err(err).
+			Str("address", addr).
+			Msg("Failed to start server")
+
 		return err
 	}
 
