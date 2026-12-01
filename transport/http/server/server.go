@@ -24,7 +24,11 @@ func NewApp(c configs.AppConfiguration) *fiber.App {
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,
 
-		TrustProxy: true,
+		TrustProxy:  true,
+		ProxyHeader: "X-Real-IP",
+		TrustProxyConfig: fiber.TrustProxyConfig{
+			Private: true,
+		},
 	})
 
 	app.Use(recover.New(recover.Config{
