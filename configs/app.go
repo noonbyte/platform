@@ -41,7 +41,7 @@ func parseProxies(value string) []string {
 
 	var proxies []string
 
-	for _, proxy := range strings.Split(value, ",") {
+	for proxy := range strings.SplitSeq(value, ",") {
 		proxy = strings.TrimSpace(proxy)
 
 		if proxy == "" {
