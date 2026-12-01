@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	logger "github.com/gofiber/contrib/v3/zerolog"
@@ -62,6 +63,13 @@ func NewApp(c configs.AppConfiguration) *fiber.App {
 
 	app.Use(logger.New(logger.Config{
 		Logger: zerolog.DefaultContextLogger,
+		Next: func(c fiber.Ctx) bool {
+			path := c.Path()
+
+			return path == "/health" ||
+				path == "/metrics" ||
+				strings.HasPrefix(path, "/internal/")
+		},
 	}))
 
 	app.Use(prometheus.New(prometheus.Config{
