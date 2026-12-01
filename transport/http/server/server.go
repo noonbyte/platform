@@ -28,7 +28,7 @@ func NewApp(c configs.AppConfiguration) *fiber.App {
 		TrustProxy:  true,
 		ProxyHeader: "X-Real-IP",
 		TrustProxyConfig: fiber.TrustProxyConfig{
-			Private: true,
+			Proxies: c.Proxy.Proxies,
 		},
 	})
 

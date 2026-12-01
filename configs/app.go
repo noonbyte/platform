@@ -1,5 +1,11 @@
 package configs
 
+import "strings"
+
+type ProxyConfiguration struct {
+	Proxies []string
+}
+
 type AppConfiguration struct {
 	Name string
 
@@ -9,6 +15,8 @@ type AppConfiguration struct {
 	Environment string
 
 	Domain string
+
+	Proxy ProxyConfiguration
 }
 
 func GetAppConfiguration() *AppConfiguration {
@@ -20,5 +28,8 @@ func GetAppConfiguration() *AppConfiguration {
 		Environment: GetEnv("APP_ENVIRONMENT", "production"),
 
 		Domain: GetEnv("APP_DOMAIN", "localhost"),
+		Proxy: ProxyConfiguration{
+			Proxies: strings.Split(GetEnv("APP_PROXIES", ""), ","),
+		},
 	}
 }
