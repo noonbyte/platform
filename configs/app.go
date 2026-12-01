@@ -29,7 +29,27 @@ func GetAppConfiguration() *AppConfiguration {
 
 		Domain: GetEnv("APP_DOMAIN", "localhost"),
 		Proxy: ProxyConfiguration{
-			Proxies: strings.Split(GetEnv("APP_PROXIES", ""), ","),
+			Proxies: parseProxies(GetEnv("APP_PROXIES", "")),
 		},
 	}
+}
+
+func parseProxies(value string) []string {
+	if strings.TrimSpace(value) == "" {
+		return nil
+	}
+
+	var proxies []string
+
+	for _, proxy := range strings.Split(value, ",") {
+		proxy = strings.TrimSpace(proxy)
+
+		if proxy == "" {
+			continue
+		}
+
+		proxies = append(proxies, proxy)
+	}
+
+	return proxies
 }
