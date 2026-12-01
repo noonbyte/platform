@@ -5,6 +5,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/noonbyte/platform/configs"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"gopkg.in/natefinch/lumberjack.v2"
@@ -27,7 +28,9 @@ func Init(cfg Config) {
 
 	var writers []io.Writer
 
-	if cfg.Console {
+	if configs.GetEnv("APP_ENVIRONMENT", "production") == "production" {
+		writers = append(writers, os.Stdout)
+	} else if cfg.Console {
 		writers = append(writers, PrettyWriter{
 			Out: os.Stdout,
 		})
