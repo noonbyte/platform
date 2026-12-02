@@ -3,19 +3,18 @@ package server
 import (
 	"context"
 	"fmt"
-	"runtime/debug"
 	"strings"
 	"time"
 
+	fibersentry "github.com/gofiber/contrib/v3/sentry"
 	logger "github.com/gofiber/contrib/v3/zerolog"
 
 	"github.com/gofiber/contrib/v3/prometheus"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/recover"
-	"github.com/noonbyte/platform/api"
+
 	"github.com/noonbyte/platform/configs"
 	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
 )
 
 func NewApp(c configs.AppConfiguration) *fiber.App {
@@ -32,33 +31,10 @@ func NewApp(c configs.AppConfiguration) *fiber.App {
 		},
 	})
 
-	app.Use(recover.New(recover.Config{
-		EnableStackTrace: false,
-		PanicHandler: func(c fiber.Ctx, recovered any) error {
-			var err error
-			stack := debug.Stack()
-
-			event := log.Error().
-				Str("method", c.Method()).
-				Str("path", c.Path()).
-				Str("ip", c.IP()).
-				Str("request_id", c.Get("X-Request-ID"))
-
-			err, ok := recovered.(error)
-			if ok {
-				event = event.Err(err)
-			} else {
-				event = event.Interface("panic", recovered)
-			}
-
-			event.Msgf(
-				"Unhandled panic: %v\n\nStack trace:\n%s",
-				recovered,
-				stack,
-			)
-
-			return api.InternalServerError(c, err)
-		},
+	app.Use(recover.New())
+	app.Use(fibersentry.New(fibersentry.Config{
+		Repanic:         true,
+		WaitForDelivery: false,
 	}))
 
 	app.Use(logger.New(logger.Config{
@@ -68,6 +44,7 @@ func NewApp(c configs.AppConfiguration) *fiber.App {
 
 			return path == "/health" ||
 				path == "/metrics" ||
+				path == "/internal" ||
 				strings.HasPrefix(path, "/internal/")
 		},
 	}))
@@ -89,6 +66,7 @@ func NewApp(c configs.AppConfiguration) *fiber.App {
 
 	return app
 }
+
 func Listen(
 	ctx context.Context,
 	app *fiber.App,
